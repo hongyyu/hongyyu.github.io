@@ -32,7 +32,7 @@ A link can open a particular scene and look: `/?scene=fuji-dawn-lake&look=dots`.
 
 ## The project figures
 
-Each project card has a small looping drawing of a machine on a base plate: floor plates dropping onto two towers, requests riding tracks through a hub, a speaker with a row of bars for its voice. They are isometric line drawings made in code in [`assets/js/figures.js`](assets/js/figures.js): a scene is a list of boxes and cylinders for a given moment, sorted back to front and drawn as SVG. A card picks its drawing with `data-figure`.
+Each project card has a small looping drawing of a machine on a base plate: floor plates dropping onto two towers, a row of blocks sorting itself beside a panel of code, requests riding tracks through a hub, a speaker with a row of bars for its voice. They are isometric line drawings made in code in [`assets/js/figures.js`](assets/js/figures.js): a scene is a list of boxes and cylinders for a given moment, sorted back to front and drawn as SVG. A card picks its drawing with `data-figure`.
 
 With an odd number of cards, the first takes a full row.
 

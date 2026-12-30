@@ -3,6 +3,7 @@
  * base plate that works the way its project does.
  *
  *   dado      floor plates drop onto two towers, one at a time
+ *   kiwiledge a row of blocks sorts itself while a panel of code lights the running line
  *   pharmacy  requests ride tracks from stores, through a hub, to services and back
  *   alexa     a speaker listens, thinks and answers; a row of bars shows the voice
  *
@@ -288,11 +289,97 @@ function alexa(t) {
   return { solids, marks: [[[70, 56], [116, 56]], [[70, 24], [116, 24]]] };
 }
 
+/* ── Kiwiledge: blocks sorting themselves beside the code that sorts them ── */
+
+const SORT = (() => {
+  const start = [4, 1, 5, 2, 3]; // a block's value is its height
+  // Bubble sort, written out as the steps a visualizer would play: compare a pair,
+  // swap it if it is out of order, and stop after a pass with no swaps.
+  const steps = [], a = start.map((value, id) => ({ id, value }));
+  for (let end = a.length - 1; end > 0; end--) {
+    let swapped = false;
+    for (let j = 0; j < end; j++) {
+      steps.push({ kind: "compare", j, order: a.map((b) => b.id), line: 2, time: 0.5 });
+      if (a[j].value > a[j + 1].value) {
+        steps.push({ kind: "swap", j, order: a.map((b) => b.id), line: 3, time: 0.85 });
+        [a[j], a[j + 1]] = [a[j + 1], a[j]];
+        swapped = true;
+      }
+    }
+    if (!swapped) break;
+  }
+  const sorted = a.map((b) => b.id);
+  let at = 0;
+  for (const step of steps) {
+    step.at = at;
+    at += step.time;
+  }
+  return { start, steps, sorted, run: at, hold: 2.2, reset: 0.9 };
+})();
+
+const slotX = (k) => 16 + k * 18; // where slot k starts along the row
+const ROW = [36, 48]; // the row of blocks, front to back
+const OUT = 14; // how far a block steps out of the row to pass another
+const heightOf = (value) => 5 + value * 3.6;
+
+/** Indents and lengths of the lines of code on the panel. */
+const CODE = [[0, 30], [1, 26], [2, 32], [3, 18], [0, 12]];
+
+function kiwiledge(t) {
+  const { start, steps, sorted, run, hold, reset } = SORT;
+  const now = t % (run + hold + reset);
+  const solids = [];
+
+  // where each block is: its slot, how far it has stepped out, how tall it stands
+  const blocks = start.map((value) => ({ value, slot: 0, out: 0, grow: 1, lit: false }));
+  let line = 4;
+  if (now < run) {
+    const step = steps.findLast((s) => s.at <= now), p = (now - step.at) / step.time;
+    step.order.forEach((id, slot) => (blocks[id].slot = slot));
+    const a = blocks[step.order[step.j]], b = blocks[step.order[step.j + 1]];
+    a.lit = b.lit = true;
+    line = step.line;
+    if (step.kind === "swap") {
+      // the taller block steps out of the row, passes, and steps back in
+      a.out = p < 0.25 ? easeOut(p / 0.25) : p > 0.75 ? 1 - easeOut((p - 0.75) / 0.25) : 1;
+      const across = easeOut(clamp((p - 0.25) / 0.5));
+      a.slot += across;
+      b.slot -= across;
+    }
+  } else {
+    sorted.forEach((id, slot) => (blocks[id].slot = slot));
+    if (now < run + hold) {
+      const lit = Math.floor((now - run) / 0.28); // a highlight runs along the sorted row
+      sorted.forEach((id, slot) => (blocks[id].lit = slot === lit));
+    } else { // the row sinks into the plate and comes back up unsorted
+      const p = (now - run - hold) / reset;
+      if (p < 0.5) blocks.forEach((b) => (b.grow = 1 - easeOut(p / 0.5)));
+      else blocks.forEach((b, id) => { b.slot = id; b.grow = easeOut((p - 0.5) / 0.5); });
+      line = 0;
+    }
+  }
+  for (const b of blocks) {
+    const x = slotX(b.slot), y = ROW[0] + b.out * OUT, h = heightOf(b.value) * b.grow;
+    if (h > 0.2) solids.push(box(x, y, x + 10, y + (ROW[1] - ROW[0]), 0, h, b.lit));
+  }
+
+  // the panel of code at the back, with the running line lit
+  solids.push(box(10, 10, 66, 13, 0, 32));
+  CODE.forEach(([indent, length], i) => {
+    const z = 27 - i * 5, x = 14 + indent * 5;
+    solids.push(box(x, 13, x + length, 13.8, z - 1.6, z, i === line));
+  });
+
+  solids.push(cylinder(108, 68, 4.5, 0, 3)); // a play button on the plate
+  return { solids, marks: [[[14, 52], [104, 52]], [[14, 66], [44, 66]]] };
+}
+
 /* ── the stage ───────────────────────────────────────────────────────── */
 
 /** still: the moment to show when nothing may move. */
 const FIGURES = {
   dado: { scene: dado, still: 6 },
+  kiwiledge: { scene: kiwiledge, still: 2.2 },
   pharmacy: { scene: pharmacy, still: 0.6 },
   alexa: { scene: alexa, still: 5.3 },
 };
