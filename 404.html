@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- AlgoLens was renamed to Kiwiledge. GitHub Pages does not redirect the old address, so this page does. -->
+  <script>
+    const moved = location.pathname.match(/^\/AlgoLens(?:\/(.*))?$/i);
+    if (moved) location.replace('/Kiwiledge/' + (moved[1] || '') + location.search + location.hash);
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Page not found · Hongyu Li</title>
   <meta name="robots" content="noindex">
